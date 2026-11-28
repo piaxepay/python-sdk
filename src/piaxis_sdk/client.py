@@ -224,9 +224,12 @@ class PiaxisClient:
         self,
         payload: EscrowCreateInput,
         *,
+        respond_async: bool = False,
         request_options: PiaxisRequestOptions | None = None,
     ) -> Any:
-        return self.escrows.create(payload, request_options=request_options)
+        return self.escrows.create(
+            payload, respond_async=respond_async, request_options=request_options
+        )
 
     def get_escrow(
         self,

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Mapping, TypedDict
+from typing import Any, Literal, Mapping, TypedDict
 
 Amount = int | float | str | Decimal
 PaymentMethod = str
@@ -77,6 +77,12 @@ class EscrowCreateInput(TypedDict, total=False):
     external_order_id: str
     allocations: list[EscrowAllocationInput]
     metadata: dict[str, Any]
+
+
+# Payment state of an opted-in escrow that is not funded yet (``funded`` is False):
+# waiting for the payer, payment not completed (no escrow), or being checked
+# (the payer is refunded if no escrow can be created).
+EscrowPaymentStatus = Literal["pending_payment", "payment_failed", "payment_needs_review"]
 
 
 class EscrowReleaseInput(TypedDict, total=False):
