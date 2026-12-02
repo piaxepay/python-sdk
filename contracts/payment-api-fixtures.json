@@ -223,6 +223,41 @@
       "all_terms_met": false
     }
   },
+  "escrow_create_pending": {
+    "request_headers": {
+      "Prefer": "respond-async"
+    },
+    "status": 202,
+    "response_headers": {
+      "Preference-Applied": "respond-async"
+    },
+    "response": {
+      "id": "44444444-4444-4444-4444-444444444444",
+      "escrow_id": "44444444-4444-4444-4444-444444444444",
+      "amount": "50000.00",
+      "currency_code": "UGX",
+      "currency": "UGX",
+      "status": "pending_payment",
+      "funded": false,
+      "payment_method": "mtn",
+      "sender_id": null,
+      "receiver_id": "22222222-2222-2222-2222-222222222222",
+      "created_at": "2026-11-28T12:05:00+00:00",
+      "updated_at": "2026-11-28T12:05:00+00:00",
+      "terms": [
+        {
+          "type": "manual_release"
+        }
+      ],
+      "products": [],
+      "metadata": {
+        "channel": "marketplace"
+      },
+      "balance_escrow_in": null,
+      "balance_escrow_out": null,
+      "message": "Waiting for the payer to approve the payment on their phone. The escrow is created as soon as the payment is confirmed."
+    }
+  },
   "escrow_release": {
     "response": {
       "status": "released",

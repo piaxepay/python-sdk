@@ -408,6 +408,75 @@ class ContractTests(unittest.TestCase):
             fake_httpx.calls[0]["headers"]["X-Idempotency-Key"], "merchant-key-123"
         )
 
+    def test_respond_async_escrow_sends_prefer_and_returns_pending_body(self) -> None:
+        pending = FIXTURES["escrow_create_pending"]
+
+        class AcceptedFirst(FakeHttpxClient):
+            """First reply is the API's 202 + Preference-Applied; the rest are 200s."""
+
+            def _handle(self, request: httpx.Request) -> httpx.Response:
+                response = super()._handle(request)
+                if len(self.calls) > 1:
+                    return response
+                return httpx.Response(
+                    pending["status"], json=response.json(), headers=pending["response_headers"]
+                )
+
+        client = PiaxisClient(
+            api_key="test_api_key",
+            base_url="https://sandbox.api.gopiaxis.com/api",
+        )
+        fake_httpx = AcceptedFirst(
+            [
+                pending["response"],
+                pending["response"],
+                pending["response"],
+                FIXTURES["escrow_create"]["response"],
+            ]
+        )
+        client._http._client = fake_httpx
+        payload = {
+            "receiver_id": "22222222-2222-2222-2222-222222222222",
+            "amount": "50000",
+            "currency_code": "UGX",
+            "payment_method": "mtn",
+            "metadata": {"channel": "marketplace"},
+            "user_info": {"phone_number": "+256700000000"},
+            "terms": [{"type": "manual_release", "data": {}}],
+        }
+        original = json.loads(json.dumps(payload))
+
+        created = client.create_escrow(
+            payload,
+            respond_async=True,
+            request_options={"headers": {"X-Idempotency-Key": "merchant-escrow-key-1"}},
+        )
+        fetched = client.get_escrow(created["id"])
+        status = client.get_escrow_status(created["id"])
+        funded = client.create_escrow(
+            payload, request_options={"headers": {"X-Idempotency-Key": "merchant-escrow-key-2"}}
+        )
+
+        first, plain = fake_httpx.calls[0], fake_httpx.calls[3]
+        self.assertEqual(first["method"], "POST")
+        self.assertEqual(first["path"], "/escrows/")
+        self.assertEqual(first["headers"]["Prefer"], "respond-async")
+        self.assertEqual(first["headers"]["X-Idempotency-Key"], "merchant-escrow-key-1")
+        self.assertEqual(first["json"], original)
+        self.assertEqual(payload, original)
+        self.assertNotIn("prefer", plain["headers"])
+        self.assertEqual(plain["headers"]["X-Idempotency-Key"], "merchant-escrow-key-2")
+        self.assertEqual(plain["json"], original)
+
+        for body in (created, fetched, status):
+            self.assertEqual(body["id"], pending["response"]["id"])
+            self.assertEqual(body["escrow_id"], pending["response"]["id"])
+            self.assertEqual(body["status"], "pending_payment")
+            self.assertIs(body["funded"], False)
+            self.assertEqual(body["message"], pending["response"]["message"])
+        self.assertEqual(funded["status"], "pending")
+        self.assertNotIn("funded", funded)
+
     def test_security_helpers_cover_pkce_and_webhook_verification(self) -> None:
         pair = generate_pkce_pair()
         self.assertEqual(pair["code_challenge_method"], "S256")

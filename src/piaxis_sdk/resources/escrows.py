@@ -21,8 +21,20 @@ class EscrowsResource:
         self,
         payload: EscrowCreateInput,
         *,
+        respond_async: bool = False,
         request_options: PiaxisRequestOptions | None = None,
     ) -> Any:
+        """Create an escrow.
+
+        ``respond_async=True`` opts in to pending escrows (``Prefer: respond-async``):
+        if the payer has not approved the mobile-money prompt yet, the result has
+        ``status="pending_payment"`` and ``funded=False`` instead of an error, and the
+        escrow is created once the payment is confirmed. Poll ``get``/``status``.
+        """
+        if respond_async:
+            options: dict[str, Any] = dict(request_options or {})
+            options["headers"] = {**dict(options.get("headers") or {}), "Prefer": "respond-async"}
+            request_options = options  # type: ignore[assignment]
         return self._http.post(
             "/escrows/",
             body=payload,
