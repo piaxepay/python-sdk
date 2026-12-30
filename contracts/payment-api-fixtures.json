@@ -39,6 +39,15 @@
       "currency": "UGX"
     }
   },
+  "card_checkout_override": {
+    "theme": "light",
+    "primary_color": "#102938",
+    "background_color": "#FEFDFC",
+    "button_style": "square",
+    "show_logo": false,
+    "show_support": true,
+    "description": "Invoice 82 & delivery"
+  },
   "payment_create_card": {
     "request": {
       "amount": "2000",

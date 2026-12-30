@@ -480,3 +480,38 @@ OAuth-callback endpoints are Shopify-facing and not part of this SDK.
 - Sandbox onboarding: `https://github.com/piaxepay/python-sdk/blob/main/SANDBOX_ONBOARDING.md`
 - Repository architecture: `https://github.com/piaxepay/python-sdk/blob/main/ARCHITECTURE.md`
 - REST API docs: `https://api.gopiaxis.com/api/docs/`
+
+## Hosted checkout appearance
+
+If your integration supports hosted billing, set defaults in **Developer dashboard → Checkout appearance**.
+Preview on mobile or desktop and save. Reset and save to remove the defaults.
+On `POST /api/payments/create`, each supplied `checkout` key overrides that default
+for one eligible payment. Omitted keys inherit, including when you send `{}`.
+Without either, checkout keeps its original Piaxis design.
+
+```python
+payment = client.create_payment(
+    {
+        **eligible_payment,
+        "checkout": {
+            "theme": "auto", "primary_color": "#176346", "background_color": "#F2F7F4",
+            "button_style": "rounded", "show_logo": True, "show_support": False, "description": "Order 42",
+        },
+    },
+    request_options={"headers": {"X-Idempotency-Key": order_key}},
+)
+# Open payment["payment_url"] in the payer's browser.
+```
+
+- `theme` accepts `auto` (device preference), `light` or `dark`. Colours use six hex digits with a leading #. Button text contrast is automatic.
+- `button_style` accepts `rounded`, `square` or `pill`. Use JSON booleans for both switches.
+- The merchant name and eligible uploaded logo come from the authenticated merchant profile. The logo defaults on. Support defaults off and can show a distinct public merchant email only.
+- `description` is per payment only. Use 1–100 characters after trimming, without angle brackets, control or direction formatting characters. Avoid private information.
+- Unknown keys and checkout objects on unsupported payment methods are rejected. No scripts, CSS, external logo URLs, fees or destination overrides.
+
+Sign the exact body. Keep the same body and idempotency key on a retry.
+A launch retains its original appearance even after the merchant changes their preferences.
+Pass known details with permission to avoid asking twice. The customer reviews
+the total and billing address on Piaxis. Branding applies only to this step.
+The processor keeps its own payment page. Check the payment status server-side
+before fulfilment. A browser return alone does not confirm payment.
