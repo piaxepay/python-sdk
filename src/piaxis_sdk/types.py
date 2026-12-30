@@ -122,7 +122,20 @@ class RequestOtpInput(TypedDict, total=False):
     phone_number: str
 
 
+class CheckoutOverrides(TypedDict, total=False):
+    """Presentation only, for the Piaxis-hosted billing step of a card payment."""
+
+    theme: Literal["auto", "light", "dark"]
+    primary_color: str
+    background_color: str
+    button_style: Literal["rounded", "square", "pill"]
+    show_logo: bool
+    show_support: bool
+    description: str
+
+
 class PaymentCreateInput(TypedDict, total=False):
+    checkout: CheckoutOverrides
     amount: Amount
     currency: str
     payment_method: PaymentMethod

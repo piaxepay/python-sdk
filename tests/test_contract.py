@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlparse
 
@@ -178,6 +179,21 @@ class ContractTests(unittest.TestCase):
 
         self.assertEqual(fake_httpx.calls[0]["json"], fixture["request"])
         self.assertEqual(payment["payment_url"], "https://checkout.example.test/opaque-token")
+
+    def test_card_appearance_is_optional_and_nested_on_the_wire(self) -> None:
+        from piaxis_sdk.types import PaymentCreateInput
+
+        self.assertIn("checkout", PaymentCreateInput.__optional_keys__)
+        fixture = FIXTURES["payment_create_card"]
+        client = PiaxisClient(api_key="test_api_key", base_url=DEFAULT_BASE_URL)
+        transport = FakeHttpxClient([fixture["response"]])
+        client._http._client = transport
+        expected = {**fixture["request"], "checkout": FIXTURES["card_checkout_override"]}
+
+        client.create_payment(deepcopy(expected))
+
+        self.assertEqual(transport.calls[0]["json"], expected)
+        self.assertIn("X-Idempotency-Key", transport.calls[0]["headers"])
 
     def test_escrow_helpers_match_contract(self) -> None:
         client = PiaxisClient(
